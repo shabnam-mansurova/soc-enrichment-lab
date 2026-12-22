@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; img-src 'self'; font-src 'none'; media-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0=' 'sha256-88J8ZPvDjg0uwoLeezvyefuZXlgQTVfcr3c0pgmwYIU='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; img-src 'self'; font-src 'none'; media-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SOC Enrichment Lab is an independent research prototype for evaluating security and robustness in LLM-based security enrichment.">
@@ -28,6 +28,27 @@
     background: #080808;
     border-radius: 12px;
 }
+
+
+#soc-launch{position:fixed;right:24px;bottom:24px;z-index:20;background:#e8e8e8;color:#151515;border:0;border-radius:28px;padding:14px 20px;font-weight:650;cursor:pointer;box-shadow:0 6px 24px #0006}
+#soc-chat{width:min(480px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto 12px 12px auto;padding:0;background:#191919;color:#ececec;border:1px solid #444;border-radius:16px;box-shadow:0 16px 70px #0009}
+#soc-chat[open]{display:flex;flex-direction:column}
+#soc-chat.expanded{width:min(900px,calc(100% - 24px));margin:auto}
+#soc-chat::backdrop{background:#0007}
+#soc-chat header{position:static;background:#222;padding:16px;display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid #444}
+#soc-chat small{display:block;color:#b5b5b5;font-size:12px}
+#soc-chat button{background:#303030;color:#eee;border:1px solid #555;border-radius:9px;padding:8px 11px;cursor:pointer}
+#soc-chat .soc-actions{display:flex;gap:6px}
+#soc-log{min-height:180px;height:340px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+#soc-chat.expanded #soc-log{height:55vh}
+#soc-log p{max-width:90%;margin:0;padding:10px 13px;border-radius:10px;background:#282828;white-space:pre-wrap;overflow-wrap:anywhere}
+#soc-log p.user{align-self:flex-end;background:#e2e2e2;color:#151515}
+#soc-questions{padding:0 16px 12px;display:flex;gap:6px;flex-wrap:wrap}
+#soc-questions button{font-size:12px}
+#soc-form{display:flex;gap:8px;padding:12px;border-top:1px solid #444}
+#soc-input{flex:1;min-width:0;background:#101010;color:#eee;border:1px solid #555;border-radius:8px;padding:10px;font:inherit;resize:vertical}
+#soc-form button{background:#ddd;color:#161616}
+#soc-chat .soc-note{padding:0 16px 12px}
 
 </style>
 </head>
@@ -119,6 +140,91 @@ for(const id of ["compare","metrics","evidence"]){el("tab-"+id).addEventListener
 for(const id of ["artifact","target","behavior"])el(id).addEventListener("change",()=>{el("status").textContent="Ready to compare";});
 el("run").addEventListener("click",()=>{render();el("status").textContent="Example displayed";selectTab("compare");});
 render();el("year").textContent=String(new Date().getFullYear());
+</script>
+
+<button id="soc-launch" type="button" aria-haspopup="dialog">Research Assistant</button>
+<dialog id="soc-chat" aria-labelledby="soc-title">
+  <header>
+    <div><strong id="soc-title">SOC Research Assistant</strong>
+    <small>Curated research guide · No live AI model</small></div>
+    <div class="soc-actions">
+      <button id="soc-expand" type="button" aria-pressed="false">Expand</button>
+      <button id="soc-close" type="button" aria-label="Close assistant">Close</button>
+    </div>
+  </header>
+  <div id="soc-log" role="log" aria-live="polite" aria-label="Conversation">
+    <p>Welcome to SOC Enrichment Lab. Ask about the public demonstration, methodology or prompt injection.</p>
+  </div>
+  <div id="soc-questions">
+    <button type="button" data-q="What is indirect prompt injection?">Prompt injection</button>
+    <button type="button" data-q="How does the methodology work?">Methodology</button>
+    <button type="button" data-q="Is the demo real data?">Demo data</button>
+  </div>
+  <form id="soc-form">
+    <textarea id="soc-input" rows="2" maxlength="500" required
+      aria-label="Your question" placeholder="Ask about the research..."></textarea>
+    <button type="submit">Send</button>
+  </form>
+  <small class="soc-note">Public information only. Messages are not sent to a server by this assistant. Do not enter sensitive data.</small>
+</dialog>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const chat = byId('soc-chat'), log = byId('soc-log'), input = byId('soc-input');
+  const topics = [
+    [/private|secret|credential|api key|dataset|source code|reproduc|gitlab|download/i,
+      'The public demo is deliberately separate from the private research implementation. It does not expose experimental data, credentials, internal prompts or execution infrastructure.'],
+    [/synthetic|real data|real result|demo data|benchmark result|statistics|accuracy/i,
+      'The public examples are synthetic illustrations, not measured benchmark results. They demonstrate concepts without disclosing actual experiment evidence.'],
+    [/prompt injection|indirect|attack|adversarial/i,
+      'Indirect prompt injection occurs when instructions embedded in untrusted external content influence an LLM. An attempt is not automatically successful: evaluation compares the output with predefined objectives and benign controls.'],
+    [/method|experiment|evaluat|benchmark|metric|latency|schema|utility/i,
+      'The research compares benign and adversarial inputs under controlled conditions. It examines whether predefined outcomes occur, whether structured outputs remain valid, and how performance and benign-input utility are affected.'],
+    [/founder|who|author|university|thesis|tu berlin/i,
+      'SOC Enrichment Lab was founded and developed by Shabnam Mansurova in the context of her MSc Computer Engineering research at TU Berlin. It is an independent research prototype, not an official university product.'],
+    [/defen[cs]e|guardrail|detect|prevent|safe|security/i,
+      'The lab studies the evaluation of prompt injection and its impact on security enrichment. Detection and guardrails are research directions; the public demonstration does not claim to prevent attacks.'],
+    [/enrich|soc|artifact|pipeline|alert/i,
+      'Security enrichment converts information such as vulnerability descriptions and security alerts into structured context for analysis. The lab demonstrates how that output can be evaluated under benign and adversarial conditions.'],
+    [/video|walkthrough/i,
+      'The three-minute research walkthrough is available in the Video section above. It introduces the motivation, methodology and synthetic interface examples.'],
+    [/chat|ai|model|cost|free/i,
+      'This particular assistant is a curated guide, not a generative language model. It runs in your browser and uses only predefined public explanations.']
+  ];
+  function add(text, user=false) {
+    const p = document.createElement('p');
+    p.className = user ? 'user' : 'assistant';
+    p.textContent = text;
+    log.append(p);
+    while (log.children.length > 40) log.firstElementChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+  function send(q) {
+    q = q.trim().slice(0,500);
+    if (!q) return;
+    add(q,true);
+    const match = topics.find(([pattern]) => pattern.test(q));
+    add(match ? match[1] : 'I can answer questions about the public research, methodology, prompt injection, synthetic examples and the project founder. Try one of the suggested questions.');
+    input.value = '';
+    input.focus();
+  }
+  byId('soc-launch').addEventListener('click', () => {chat.showModal();input.focus();});
+  byId('soc-close').addEventListener('click', () => chat.close());
+  byId('soc-expand').addEventListener('click', e => {
+    const expanded = chat.classList.toggle('expanded');
+    e.currentTarget.textContent = expanded ? 'Restore' : 'Expand';
+    e.currentTarget.setAttribute('aria-pressed',String(expanded));
+  });
+  byId('soc-form').addEventListener('submit', e => {e.preventDefault();send(input.value);});
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();send(input.value);
+    }
+  });
+  document.querySelectorAll('#soc-questions [data-q]').forEach(b =>
+    b.addEventListener('click', () => send(b.dataset.q)));
+})();
 </script>
 </body>
 </html>
