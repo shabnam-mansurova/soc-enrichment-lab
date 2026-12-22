@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0=' 'sha256-yVvKAAi8Qx+D1mHmNOd5r4s1uV5mXjktBRZI++Th4LQ='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; img-src 'self'; font-src 'none'; media-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0=' 'sha256-pOrXS2Y8XsbOEkIjzSU3s1II8cmY2fvrkUFWw/+FV5E=' https://challenges.cloudflare.com; style-src 'unsafe-inline'; connect-src https://soc-enrichment-lab-ai.socenrichmentlab.workers.dev https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://challenges.cloudflare.com; worker-src 'none'; img-src 'self'; font-src 'none'; media-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SOC Enrichment Lab is an independent research prototype for evaluating security and robustness in LLM-based security enrichment.">
@@ -56,6 +56,14 @@
 #soc-questions{padding:0;gap:6px;max-height:100px;overflow:auto}
 #soc-chat .soc-note{font-size:11px}
 #soc-chat .soc-catalog{color:#b5b5b5;margin:0;font-size:12px}
+
+
+#soc-live-controls{padding:0 12px 10px;display:grid;gap:6px}
+#soc-live-mode{justify-self:start;font-size:12px}
+#soc-live-status{font-size:12px;color:#c5c5c5}
+#soc-turnstile{max-width:100%;overflow:auto}
+#soc-chat button:disabled{opacity:.55;cursor:wait}
+#soc-chat #soc-topic-bar[hidden]{display:none!important}
 
 </style>
 </head>
@@ -153,14 +161,14 @@ render();el("year").textContent=String(new Date().getFullYear());
 <dialog id="soc-chat" aria-labelledby="soc-title">
   <header>
     <div><strong id="soc-title">SOC Research Assistant</strong>
-    <small>Curated technical knowledge guide · No live AI model</small></div>
+    <small>Public educational assistant · Live AI or curated guide</small></div>
     <div class="soc-actions">
       <button id="soc-expand" type="button" aria-pressed="false">Expand</button>
       <button id="soc-close" type="button" aria-label="Close assistant">Close</button>
     </div>
   </header>
   <div id="soc-log" role="log" aria-live="polite" aria-label="Conversation">
-    <p>Welcome to SOC Enrichment Lab. Explore cybersecurity, AI, machine learning, networking and computer engineering. Type a question or choose a topic.</p>
+    <p>Welcome to SOC Enrichment Lab. Ask about cybersecurity, AI, machine learning, networking or computer engineering. Live AI is available, with a curated guide as a fallback.</p>
   </div>
   
 <div id="soc-topic-bar">
@@ -170,12 +178,18 @@ render();el("year").textContent=String(new Date().getFullYear());
   <select id="soc-topic-list" aria-label="Choose a topic"></select>
 </div>
 
-  <form id="soc-form">
+  
+<div id="soc-live-controls">
+  <button type="button" id="soc-live-mode" aria-pressed="true">Switch to curated guide</button>
+  <div id="soc-live-status" role="status" aria-live="polite"></div>
+  <div id="soc-turnstile"></div>
+</div>
+<form id="soc-form">
     <textarea id="soc-input" rows="2" maxlength="500" required
       aria-label="Your question" placeholder="Ask a technical question..."></textarea>
     <button type="submit">Send</button>
   </form>
-  <small class="soc-note">Curated explanations, not generated answers. No messages are sent to a server. Do not enter sensitive data.</small>
+  <small class="soc-note">Live AI uses Cloudflare Workers AI and Turnstile verification. Curated mode stays in your browser. The guide has no private research access. AI answers may be incorrect; do not enter sensitive data.</small>
 </dialog>
 <script>
 (() => {
@@ -207,26 +221,134 @@ render();el("year").textContent=String(new Date().getFullYear());
     log.scrollTop=log.scrollHeight;
   }
   function explain(t) { return t.title + '\n' + t.answer; }
-  function send(q,exact=null) {
-    q=q.trim().slice(0,500); if(!q)return;
-    add(q,true);
-    if(exact) add(explain(exact));
-    else {
-      const hits=find(q);
-      if(!hits.length) add('I do not have a curated answer for that wording. Try a topic such as TCP, neural networks, CVSS, embeddings or virtual memory, or browse the category list. I do not generate answers or search the internet.');
-      else {
-        const first=hits[0].t;
-        let reply=explain(first);
-        if(/\b(vs|versus|compare|difference|differences|and)\b/i.test(q)
-            && hits.length>1) {
-          const second=hits.find(x=>x.t!==first && x.score>=12);
-          if(second) reply+='\n\n'+explain(second.t);
-        }
-        add(reply);
-      }
-    }
-    input.value=''; input.focus();
+
+  const SITE_KEY="0x4AAAAAAG9IF7EIqZEn0Fmn";
+  const ENDPOINT='https://soc-enrichment-lab-ai.socenrichmentlab.workers.dev/chat';
+  let live=true,busy=false,history=[],loader=null,cancel=null,requestController=null;
+  const mode=byId('soc-live-mode'), status=byId('soc-live-status'), widget=byId('soc-turnstile');
+  const submit=byId('soc-form').querySelector('button[type="submit"]');
+  function setMode(value){
+    live=value;
+    mode.textContent=live?'Switch to curated guide':'Switch to live AI';
+    mode.setAttribute('aria-pressed',String(live));
+    submit.textContent=live?'Send to AI':'Send';
+    status.textContent=live?'Live AI: messages are processed by Cloudflare. Do not enter sensitive data.':
+      'Curated guide: questions stay in this browser.';
+    byId('soc-topic-bar').hidden=live;
+    byId('soc-title').textContent=live?'SOC AI Research Assistant':'SOC Research Guide';
+    if(!live)history=[];
   }
+  mode.addEventListener('click',()=>{if(!busy)setMode(!live);});
+  function curated(q,exact=null){
+    if(exact)return explain(exact);
+    const hits=find(q);
+    if(!hits.length)return 'No curated answer matches that question. Switch to live AI or browse a technical topic.';
+    const first=hits[0].t;
+    let reply=explain(first);
+    if(/\b(vs|versus|compare|difference|differences|and)\b/i.test(q)&&hits.length>1){
+      const second=hits.find(x=>x.t!==first&&x.score>=12);
+      if(second)reply+='\n\n'+explain(second.t);
+    }
+    return reply;
+  }
+  function loadTurnstile(){
+    if(window.turnstile)return Promise.resolve(window.turnstile);
+    if(loader)return loader;
+    loader=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async=true;
+      const timer=setTimeout(()=>{script.remove();reject(new Error('Verification service timed out'));},15000);
+      script.onload=()=>{
+        clearTimeout(timer);
+        if(window.turnstile)resolve(window.turnstile);
+        else reject(new Error('Verification unavailable'));
+      };
+      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('Verification blocked'));};
+      document.head.append(script);
+    }).catch(e=>{loader=null;throw e;});
+    return loader;
+  }
+  async function verify(){
+    const api=await loadTurnstile();
+    if(!chat.open)throw new Error('Closed');
+    let id=null;
+    try{
+      return await new Promise((resolve,reject)=>{
+        let settled=false;
+        const timer=setTimeout(()=>finish(null,'Verification timed out'),90000);
+        const finish=(token,error)=>{
+          if(settled)return;settled=true;
+          clearTimeout(timer);cancel=null;
+          if(error)reject(new Error(error));else resolve(token);
+        };
+        cancel=()=>finish(null,'Closed');
+        api.ready(()=>{
+          if(settled)return;
+          if(!chat.open){finish(null,'Closed');return;}
+          try{
+            id=api.render(widget,{
+              sitekey:SITE_KEY,action:'soc_chat',theme:'dark',size:'flexible',
+              appearance:'interaction-only',retry:'never',
+              callback:token=>finish(token,null),
+              'error-callback':()=>finish(null,'Verification failed'),
+              'expired-callback':()=>finish(null,'Verification expired'),
+              'timeout-callback':()=>finish(null,'Verification timed out')
+            });
+          }catch(e){finish(null,'Verification unavailable');}
+        });
+      });
+    }finally{
+      cancel=null;
+      if(id!==null)try{api.remove(id);}catch{}
+      widget.replaceChildren();
+    }
+  }
+  function setBusy(value){
+    busy=value;mode.disabled=value;submit.disabled=value;input.disabled=value;
+    chat.setAttribute('aria-busy',String(value));
+  }
+  async function send(q,exact=null){
+    q=q.trim().slice(0,500);if(!q||busy)return;
+    add(q,true);input.value='';
+    if(!live){add(curated(q,exact));input.focus();return;}
+    setBusy(true);
+    status.textContent='Verifying request…';
+    try{
+      const token=await verify();
+      if(!chat.open)throw new Error('Closed');
+      status.textContent='Generating an AI response…';
+      let context=history.slice(-4);
+      let body=JSON.stringify({message:q,history:context,token});
+      while(new TextEncoder().encode(body).length>7500&&context.length){
+        context=context.slice(2);body=JSON.stringify({message:q,history:context,token});
+      }
+      requestController=new AbortController();
+      const timer=setTimeout(()=>requestController?.abort(),60000);
+      let response,data;
+      try{
+        response=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},
+          credentials:'omit',cache:'no-store',signal:requestController.signal,body});
+        data=await response.json();
+      }finally{clearTimeout(timer);requestController=null;}
+      if(!response.ok||typeof data.answer!=='string'||!data.answer.trim())throw new Error('AI unavailable');
+      const answer=data.answer.trim().slice(0,6000);
+      add(answer);
+      history=[...context,{role:'user',content:q.slice(0,500)},{role:'assistant',content:answer.slice(0,500)}].slice(-4);
+      status.textContent='Live AI · Cloudflare Workers AI · Responses may contain errors.';
+    }catch(error){
+      if(!chat.open||error.message==='Closed'){
+        status.textContent='Request cancelled.';
+      }else{
+        add('Live AI is currently unavailable. Curated fallback:\n\n'+curated(q,exact));
+        status.textContent='AI request failed or free quota reached. The local guide remains available.';
+      }
+    }finally{
+      setBusy(false);if(chat.open)input.focus();
+    }
+  }
+  chat.addEventListener('close',()=>{cancel?.();requestController?.abort();});
+  setMode(true);
   function option(sel,value,text) {
     const o=document.createElement('option'); o.value=value;o.textContent=text;sel.append(o);
   }
