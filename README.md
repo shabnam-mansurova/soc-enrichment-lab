@@ -11,6 +11,6 @@ All interactive examples are synthetic illustrations, not benchmark results. No 
 
 ## Deployment
 
-In repository Settings > Pages, select Deploy from a branch, main, /docs. The Pages directory contains only the static HTML and .nojekyll marker.
+In repository Settings > Pages, select Deploy from a branch, main, /docs. The Pages directory contains the static HTML, .nojekyll marker, and public video and captions.
 
-Keep the research implementation, all experimental evidence, and Git history entirely separate. Do not copy private files or configure secrets in this repository. No video is included until reviewed for public disclosure. The public website and repository are inspectable; this demo does not grant a license to the underlying private research software.
+Keep the research implementation, all experimental evidence, and Git history entirely separate. Do not copy private files or configure secrets in this repository. The public walkthrough uses synthetic examples. The video production source is not published. The public website and repository are inspectable; this demo does not grant a license to the underlying private research software.

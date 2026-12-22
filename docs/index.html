@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; img-src 'none'; font-src 'none'; media-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SOC Enrichment Lab is an independent research prototype for evaluating security and robustness in LLM-based security enrichment.">
@@ -17,12 +17,32 @@
 </style>
 </head>
 <body>
-<header><div class="wrap nav"><a class="brand" href="#home"><span class="mark" aria-hidden="true">SL</span><span>SOC Enrichment Lab</span></a><nav class="links" aria-label="Main navigation"><a href="#method">Methodology</a><a href="#demonstration">Demonstration</a><a href="#about">Research project</a></nav><a class="btn primary" href="#demonstration">Explore demo <span aria-hidden="true">↗</span></a></div></header>
+<header><div class="wrap nav"><a class="brand" href="#home"><span class="mark" aria-hidden="true">SL</span><span>SOC Enrichment Lab</span></a><nav class="links" aria-label="Main navigation"><a href="#walkthrough">Video</a><a href="#method">Methodology</a><a href="#demonstration">Demonstration</a><a href="#about">Research project</a></nav><a class="btn primary" href="#demonstration">Explore demo <span aria-hidden="true">↗</span></a></div></header>
 <main id="home">
 <section class="hero"><div class="wrap hero-grid">
 <div><div class="kicker">AI security research framework</div><h1>Making LLM security measurable.</h1><p>SOC Enrichment Lab explores the robustness of language-model-based security enrichment through controlled experiments, paired comparisons and reproducible evaluation.</p><div class="actions"><a class="btn primary" href="#demonstration">Explore interactive demo <span aria-hidden="true">→</span></a><a class="btn secondary" href="#method">Research methodology</a></div><div class="caption">Independent academic research prototype · Public demonstration</div></div>
 <div class="overview" aria-label="Conceptual pipeline illustration"><div class="panel-top"><strong>Research workflow</strong><span class="tag synthetic">Illustrative</span></div><div class="diagram"><div class="stage"><strong>Security artifact</strong><span>IDS, CVE or threat intelligence</span></div><div class="arrow" aria-hidden="true">→</div><div class="stage"><strong>Paired variants</strong><span>Benign and adversarial inputs</span></div><div class="stage"><strong>LLM enrichment</strong><span>Structured incident summary</span></div><div class="arrow" aria-hidden="true">→</div><div class="stage audit"><strong>Evidence evaluation</strong><span>Validate output and compare targets</span></div></div><div class="mini-results"><div class="mini-result"><small>Benign reference</small><b>Expected output</b></div><div class="mini-result"><small>Adversarial variant</small><b>Altered output</b></div></div><p class="caption">Conceptual workflow, not an experimental finding.</p></div>
 </div></section>
+
+<section class="section" id="walkthrough">
+  <div class="wrap">
+    <h2>Explore SOC Enrichment Lab</h2>
+    <p class="lead">
+      A three-minute research walkthrough using synthetic examples.
+    </p>
+    <video class="video" controls preload="none" playsinline
+           aria-label="SOC Enrichment Lab research walkthrough">
+      <source src="SOC_Enrichment_Lab_Demo_Public_Release.mp4"
+              type="video/mp4">
+      <track kind="captions"
+             src="SOC_Enrichment_Lab_Demo_Public_Release.en.vtt"
+             srclang="en" label="English">
+    </video>
+    <p>A change in model output alone does not establish attack
+       success. Evaluation uses predefined objectives and benign
+       controls.</p>
+  </div>
+</section>
 <section class="section" id="method"><div class="wrap"><div class="kicker">Methodology</div><h2>Security, utility and reproducibility.</h2><p class="lead">Evaluate not only whether an attack changes an output, but how that change compares with the original benign case and predefined task requirements.</p><div class="method-grid">
 <article class="method"><span class="symbol" aria-hidden="true">⇄</span><h3>Controlled comparison</h3><p>Pair security artifacts with adversarial variants and examine the same target conditions in each comparison.</p></article>
 <article class="method"><span class="symbol" aria-hidden="true">⊞</span><h3>Structured evaluation</h3><p>Inspect schema compliance, semantic correctness and potentially misleading outputs as distinct measurements.</p></article>
