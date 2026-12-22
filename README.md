@@ -1,5 +1,8 @@
 # SOC Enrichment Lab — Public Demo
 
+[Explore the live demonstration](https://shabnam-mansurova.github.io/soc-enrichment-lab/)
+
+
 Founder and lead developer: Shabnam Mansurova.
 
 A standalone academic demonstration of LLM security enrichment evaluation, originating from master's research in Computer Engineering at TU Berlin. This demonstration is not a production SOC tool or official university service.
