@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0=' 'sha256-li9Gp/BQL1rIjBys+KXnBJRrlb3HNO5tDGyrC10yA3Y=' https://challenges.cloudflare.com; style-src 'unsafe-inline'; connect-src https://soc-enrichment-lab-ai.socenrichmentlab.workers.dev https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://challenges.cloudflare.com; worker-src 'none'; img-src 'self'; font-src 'none'; media-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0=' 'sha256-bqqX8/UC/zM8iwNvk31reSXTnR/OQOGD7AkFzSqDgyQ=' https://challenges.cloudflare.com; style-src 'unsafe-inline'; connect-src https://soc-enrichment-lab-ai.socenrichmentlab.workers.dev https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://challenges.cloudflare.com; worker-src 'none'; img-src 'self'; font-src 'none'; media-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SOC Enrichment Lab is an independent research prototype for evaluating security and robustness in LLM-based security enrichment.">
@@ -252,19 +252,27 @@ render();el("year").textContent=String(new Date().getFullYear());
     return reply;
   }
   function loadTurnstile(){
-    if(window.turnstile)return Promise.resolve(window.turnstile);
     if(loader)return loader;
     loader=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.async=true;
-      const timer=setTimeout(()=>{script.remove();reject(new Error('Verification service timed out'));},15000);
-      script.onload=()=>{
+      const fail=message=>{
         clearTimeout(timer);
+        script.remove();
+        delete window.socTurnstileLoaded;
+        reject(new Error(message));
+      };
+      const timer=setTimeout(()=>{
+        fail('Verification service timed out');
+      },20000);
+      window.socTurnstileLoaded=()=>{
+        clearTimeout(timer);
+        delete window.socTurnstileLoaded;
         if(window.turnstile)resolve(window.turnstile);
         else reject(new Error('Verification unavailable'));
       };
-      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('Verification blocked'));};
+      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=socTurnstileLoaded';
+      script.async=true;
+      script.onerror=()=>fail('Verification script blocked');
       document.head.append(script);
     }).catch(e=>{loader=null;throw e;});
     return loader;
@@ -283,7 +291,7 @@ render();el("year").textContent=String(new Date().getFullYear());
           if(error)reject(new Error(error));else resolve(token);
         };
         cancel=()=>finish(null,'Closed');
-        api.ready(()=>{
+        (()=>{
           if(settled)return;
           if(!chat.open){finish(null,'Closed');return;}
           try{
@@ -298,7 +306,7 @@ render();el("year").textContent=String(new Date().getFullYear());
               'timeout-callback':()=>finish(null,'Verification timed out')
             });
           }catch(e){finish(null,'Verification unavailable');}
-        });
+        })();
       });
     }finally{
       cancel=null;
@@ -333,7 +341,7 @@ render();el("year").textContent=String(new Date().getFullYear());
           credentials:'omit',cache:'no-store',signal:requestController.signal,body});
         data=await response.json();
       }finally{clearTimeout(timer);requestController=null;}
-      
+
       if (!response.ok) {
         const known = [
           'Verification failed',
@@ -360,7 +368,7 @@ render();el("year").textContent=String(new Date().getFullYear());
         status.textContent='Request cancelled.';
       }else{
         add('Live AI is currently unavailable. Curated fallback:\n\n'+curated(q,exact));
-        
+
         const detail = error.name === 'AbortError'
           ? 'Request timed out'
           : error.name === 'TypeError'
