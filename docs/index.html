@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; img-src 'none'; font-src 'none'; media-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVkLQKl54g+azfg4QGfqlbFYiYjfqT1ChosCujrK1D0='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; img-src 'self'; font-src 'none'; media-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SOC Enrichment Lab is an independent research prototype for evaluating security and robustness in LLM-based security enrichment.">
@@ -14,6 +14,21 @@
 @media(max-width:900px){.hero-grid{gap:30px;grid-template-columns:1fr 1fr}.wrap{width:calc(100% - 40px)}.hero{padding:65px 0}.links{gap:15px}.demo-body{grid-template-columns:220px 1fr}.metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:680px){.wrap{width:calc(100% - 28px)}.nav{min-height:62px;gap:10px}.nav .links{display:none}.nav .btn{padding:8px 12px;min-height:36px;font-size:12px}.brand{font-size:13px}.mark{width:32px;height:32px}.hero-grid,.method-grid,.demo-body,.about-grid{grid-template-columns:1fr}.hero{padding:48px 0}.hero h1{font-size:46px}.hero p{font-size:15px}.overview{padding:16px}.section{padding:48px 0}.control{border-right:0;border-bottom:1px solid var(--line)}.workbench{padding:15px}.demo-top{padding:12px 14px;font-size:13px}.pair{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.result pre{min-height:0}.result-head{flex-wrap:wrap}.tabs{gap:15px}.evidence dl{grid-template-columns:95px 1fr}.action{font-size:13px}.about-grid{gap:20px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+#walkthrough .wrap {
+    max-width: 960px;
+}
+#walkthrough .video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: none;
+    object-fit: contain;
+    background: #080808;
+    border-radius: 12px;
+}
+
 </style>
 </head>
 <body>
@@ -30,8 +45,7 @@
     <p class="lead">
       A three-minute research walkthrough using synthetic examples.
     </p>
-    <video class="video" controls preload="metadata" playsinline style="display:block;width:100%;aspect-ratio:16/9"
-           aria-label="SOC Enrichment Lab research walkthrough">
+    <video class="video" controls preload="metadata" playsinline poster="video-poster.jpg" aria-label="SOC Enrichment Lab research walkthrough">
       <source src="SOC_Enrichment_Lab_Demo_Public_Release.mp4"
               type="video/mp4">
       <track kind="captions"
